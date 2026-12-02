@@ -1,18 +1,19 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
 
-type Env = { SUPABASE_URL: string; SUPABASE_PUBLISHABLE_KEYS: string; SUPABASE_SECRET_KEYS: string }
+type Env = { SUPABASE_URL: string; SUPABASE_PUBLISHABLE_KEYS: string }
 const headers = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS" }
 const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers })
 
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers })
-  const env: Env = { SUPABASE_URL: Deno.env.get("SUPABASE_URL")!, SUPABASE_PUBLISHABLE_KEYS: Deno.env.get("SUPABASE_PUBLISHABLE_KEYS")!, SUPABASE_SECRET_KEYS: Deno.env.get("SUPABASE_SECRET_KEYS")! }
+  const env: Env = { SUPABASE_URL: Deno.env.get("SUPABASE_URL")!, SUPABASE_PUBLISHABLE_KEYS: Deno.env.get("SUPABASE_PUBLISHABLE_KEYS")! }
   const token = request.headers.get("Authorization")?.replace("Bearer ", "")
   if (!token) return reply({ error: "Sign in is required" }, 401)
   const auth = createClient(env.SUPABASE_URL, JSON.parse(env.SUPABASE_PUBLISHABLE_KEYS).default, { global: { headers: { Authorization: `Bearer ${token}` } } })
   const { data: { user }, error: authError } = await auth.auth.getUser()
   if (authError || !user) return reply({ error: "Invalid session" }, 401)
-  const db = createClient(env.SUPABASE_URL, JSON.parse(env.SUPABASE_SECRET_KEYS).default)
+  // This client carries the caller's JWT, so the RLS ownership policies enforce every read and write.
+  const db = auth
   const path = new URL(request.url).pathname.split("/").filter(Boolean).slice(1)
 
   if (request.method === "GET" && path[0] === "threads") return listThreads(db, user.id)
