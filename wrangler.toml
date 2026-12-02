@@ -1,0 +1,9 @@
+name = "pocket-health-support-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-02"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pocket-health-support"
+# Replace after running: npx wrangler d1 create pocket-health-support
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
