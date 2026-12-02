@@ -1,0 +1,29 @@
+name: Deploy Supabase Support API
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - ".github/workflows/deploy-supabase.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      PROJECT_REF: zuarhzhqeshxbfaqvait
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Apply database migration
+        run: supabase db push --remote=$PROJECT_REF --password "$SUPABASE_DB_PASSWORD" --yes
+      - name: Deploy Support function
+        run: supabase functions deploy support-api --project-ref $PROJECT_REF
